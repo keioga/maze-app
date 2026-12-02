@@ -1,23 +1,50 @@
 const startBtn = document.getElementById("startBtn");
 const statusDiv = document.getElementById("status");
-const gammaDiv = document.getElementById("gamma");
-const betaDiv = document.getElementById("beta");
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
 
 const TEST_TILT = 20;   // テストモードで矢印キーを押したときの傾き（度）
+const R = 10;           // 玉の半径
+const MOVE = 0.2;       // 傾き1度あたりに動く距離
 
-let tiltX = 0;   // 左右の傾き（gamma）
-let tiltY = 0;   // 前後の傾き（beta）
+let tiltX = 0;
+let tiltY = 0;
+let x = canvas.width / 2;    // 玉の位置（はじめは真ん中）
+let y = canvas.height / 2;
+
+
+// 玉を動かす
+function update() {
+  x = x + tiltX * MOVE;
+  y = y + tiltY * MOVE;
+
+  // 画面の外に出ないようにする
+  if (x < R) x = R;
+  if (x > canvas.width - R) x = canvas.width - R;
+  if (y < R) y = R;
+  if (y > canvas.height - R) y = canvas.height - R;
+}
+
+// 絵をかく
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.fillStyle = "#e11d48";
+  ctx.fill();
+}
+
+// くり返し（1秒間に約60回）
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
 
 function onOrientation(e) {
   if (e.beta === null) return;
   tiltX = e.gamma;
   tiltY = e.beta;
-  showTilt();
-}
-
-function showTilt() {
-  gammaDiv.textContent = Math.round(tiltX);
-  betaDiv.textContent = Math.round(tiltY);
 }
 
 startBtn.addEventListener("click", async () => {
@@ -29,21 +56,8 @@ startBtn.addEventListener("click", async () => {
     }
   }
   window.addEventListener("deviceorientation", onOrientation);
-  statusDiv.textContent = "計測中";
+  statusDiv.textContent = "センサー使用中";
 });
 
-// ---- テストモード（パソコン用）：矢印キーを傾きのかわりにする ----
-window.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowLeft")  tiltX = -TEST_TILT;
-  if (e.key === "ArrowRight") tiltX = TEST_TILT;
-  if (e.key === "ArrowUp")    tiltY = -TEST_TILT;
-  if (e.key === "ArrowDown")  tiltY = TEST_TILT;
-  if (e.key.startsWith("Arrow")) e.preventDefault();
-  showTilt();
-});
 
-window.addEventListener("keyup", (e) => {
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") tiltX = 0;
-  if (e.key === "ArrowUp" || e.key === "ArrowDown") tiltY = 0;
-  showTilt();
-});
+loop();
